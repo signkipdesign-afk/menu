@@ -570,7 +570,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] pb-16">
+    <div className="min-h-screen overflow-x-hidden bg-[#FAF7F2] pb-20">
       {/* Top Bar */}
       <header className="border-b border-stone-200 bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
@@ -606,7 +606,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 sm:px-6">
+        <div className="no-scrollbar mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 sm:px-6">
           {(
             [
               { id: "items", label: "Menu Items", icon: Utensils },
@@ -641,25 +641,23 @@ export default function AdminDashboard() {
         {/* TAB 1: MENU ITEMS */}
         {activeTab === "items" && data && (
           <div>
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={itemCategoryFilter}
-                  onChange={(e) => setItemCategoryFilter(e.target.value)}
-                  className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 focus:border-amber-800 focus:outline-none"
-                >
-                  <option value="all">All Categories ({data.items.length})</option>
-                  {sortedCategories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="mb-5 flex items-center justify-between gap-2">
+              <select
+                value={itemCategoryFilter}
+                onChange={(e) => setItemCategoryFilter(e.target.value)}
+                className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 focus:border-amber-800 focus:outline-none sm:w-56 sm:flex-none"
+              >
+                <option value="all">All Categories ({data.items.length})</option>
+                {sortedCategories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
 
               <button
                 onClick={openAddItemModal}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2C1E16] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#3D281D]"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#2C1E16] px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#3D281D] sm:px-4"
               >
                 <Plus className="h-4 w-4" />
                 Add Dish
@@ -681,9 +679,9 @@ export default function AdminDashboard() {
                   return (
                     <div
                       key={item.id}
-                      className="flex gap-3.5 rounded-2xl border border-stone-200 bg-white p-3.5 shadow-xs"
+                      className="flex min-w-0 gap-3 rounded-2xl border border-stone-200 bg-white p-3 shadow-xs sm:gap-3.5 sm:p-3.5"
                     >
-                      <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-stone-100">
+                      <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-stone-100 sm:h-24 sm:w-24">
                         {item.image ? (
                           <img
                             src={item.image}
@@ -708,7 +706,7 @@ export default function AdminDashboard() {
                               {item.price}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-[11px] font-medium text-stone-500">
+                          <p className="mt-0.5 truncate text-[11px] font-medium text-stone-500">
                             {catName} • {item.isVeg ? "Veg" : "Non-Veg"}
                             {item.tag ? ` • ${item.tag}` : ""}
                           </p>
@@ -858,13 +856,13 @@ export default function AdminDashboard() {
                 type="text"
                 value={newCategoryName}
                 onChange={(e) => setNewCategoryName(e.target.value)}
-                placeholder="New category name (e.g., Smoothies)"
-                className="flex-1 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-sm focus:border-amber-800 focus:outline-none"
+                placeholder="New category (e.g., Smoothies)"
+                className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-sm focus:border-amber-800 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2C1E16] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3D281D]"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#2C1E16] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3D281D]"
               >
                 <Plus className="h-4 w-4" />
                 Add
@@ -900,8 +898,8 @@ export default function AdminDashboard() {
                     </div>
                   ) : (
                     <>
-                      <div>
-                        <p className="text-sm font-bold text-stone-900">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold text-stone-900">
                           {cat.name}
                         </p>
                         <p className="text-[11px] text-stone-500">
