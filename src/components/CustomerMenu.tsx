@@ -6,9 +6,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Coffee,
-  Clock,
-  MapPin,
-  Phone,
   Search,
   Sparkles,
   UtensilsCrossed,
@@ -191,27 +188,6 @@ export default function CustomerMenu() {
             >
               About Café
             </Link>
-          </div>
-
-          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-amber-100/75">
-            {settings.openHours && (
-              <span className="inline-flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5 text-amber-300" />
-                {settings.openHours}
-              </span>
-            )}
-            {settings.address && (
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5 text-amber-300" />
-                {settings.address}
-              </span>
-            )}
-            {settings.phone && (
-              <span className="inline-flex items-center gap-1">
-                <Phone className="h-3.5 w-3.5 text-amber-300" />
-                {settings.phone}
-              </span>
-            )}
           </div>
         </div>
       </header>
