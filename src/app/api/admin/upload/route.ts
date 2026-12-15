@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
+import sharp from "sharp";
 import { ADMIN_COOKIE_NAME, isValidSessionToken } from "@/lib/storage";
 
 const ALLOWED_TYPES = new Set([
@@ -8,8 +9,9 @@ const ALLOWED_TYPES = new Set([
   "image/png",
   "image/webp",
   "image/gif",
+  "image/avif",
 ]);
-const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10MB before WebP compression
 
 export async function POST(request: NextRequest) {
   const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
@@ -27,34 +29,35 @@ export async function POST(request: NextRequest) {
 
     if (!ALLOWED_TYPES.has(file.type)) {
       return NextResponse.json(
-        { error: "Only JPG, PNG, WebP, or GIF images are allowed" },
+        { error: "Only JPG, PNG, WebP, AVIF, or GIF images are allowed" },
         { status: 400 }
       );
     }
 
     if (file.size > MAX_SIZE_BYTES) {
       return NextResponse.json(
-        { error: "Image must be smaller than 5MB" },
+        { error: "Image must be smaller than 10MB" },
         { status: 400 }
       );
     }
 
-    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-    const safeExt = ["jpg", "jpeg", "png", "webp", "gif"].includes(ext)
-      ? ext
-      : "jpg";
-    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
-
+    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`;
     const uploadDir = path.join(process.cwd(), "public", "uploads");
     await fs.mkdir(uploadDir, { recursive: true });
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    await fs.writeFile(path.join(uploadDir, fileName), buffer);
+    const inputBuffer = Buffer.from(await file.arrayBuffer());
+    const webpBuffer = await sharp(inputBuffer)
+      .rotate()
+      .resize(1200, 1200, { fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 82 })
+      .toBuffer();
+
+    await fs.writeFile(path.join(uploadDir, fileName), webpBuffer);
 
     return NextResponse.json({ url: `/uploads/${fileName}` });
   } catch {
     return NextResponse.json(
-      { error: "Failed to upload image" },
+      { error: "Failed to process and upload image" },
       { status: 500 }
     );
   }
