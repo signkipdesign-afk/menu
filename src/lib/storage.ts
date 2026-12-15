@@ -53,6 +53,7 @@ const DEFAULT_MENU_DATA: MenuData = {
     { id: "cat-cold", name: "Iced & Cold Brews", sortOrder: 2 },
     { id: "cat-bakery", name: "Pastries & Bakery", sortOrder: 3 },
     { id: "cat-breakfast", name: "All-Day Breakfast", sortOrder: 4 },
+    { id: "cat-diet", name: "Diet", sortOrder: 5 },
   ],
   items: [
     {
@@ -157,6 +158,58 @@ const DEFAULT_MENU_DATA: MenuData = {
         "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=800&q=80",
       isVeg: false,
       tag: "Chef's Special",
+      available: true,
+    },
+    {
+      id: "item-9",
+      categoryId: "cat-diet",
+      name: "Quinoa & Roasted Veggie Bowl",
+      description:
+        "High-protein tricolor quinoa with roasted zucchini, chickpeas, avocado, and lemon-tahini dressing (340 kcal).",
+      price: 320,
+      image:
+        "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80",
+      isVeg: true,
+      tag: "High Protein",
+      available: true,
+    },
+    {
+      id: "item-10",
+      categoryId: "cat-diet",
+      name: "Grilled Herb Chicken Salad",
+      description:
+        "Lean herb-grilled chicken breast over baby spinach, cherry tomatoes, cucumber, and olive oil vinaigrette (290 kcal).",
+      price: 350,
+      image:
+        "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80",
+      isVeg: false,
+      tag: "Low Carb",
+      available: true,
+    },
+    {
+      id: "item-11",
+      categoryId: "cat-diet",
+      name: "Chia Berry Greek Yogurt",
+      description:
+        "Unsweetened Greek yogurt layered with soaked chia seeds, fresh strawberries, blueberries, and toasted almonds (210 kcal).",
+      price: 240,
+      image:
+        "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=800&q=80",
+      isVeg: true,
+      tag: "Sugar Free",
+      available: true,
+    },
+    {
+      id: "item-12",
+      categoryId: "cat-diet",
+      name: "Green Detox Smoothie Bowl",
+      description:
+        "Spinach, avocado, green apple, and banana blended thick, topped with pumpkin seeds and kiwi (230 kcal).",
+      price: 270,
+      image:
+        "https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=800&q=80",
+      isVeg: true,
+      tag: "Vegan",
       available: true,
     },
   ],
