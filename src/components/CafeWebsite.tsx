@@ -235,7 +235,7 @@ export default function CafeWebsite() {
               href="/"
               className="inline-flex items-center gap-1.5 rounded-full bg-[#D4A373] px-4 py-2 text-xs font-bold text-[#0F0D0C] transition hover:bg-[#e2b68a]"
             >
-              Photo Menu
+              Our Menu
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
             <button
@@ -322,7 +322,7 @@ export default function CafeWebsite() {
                 href="/"
                 className="inline-flex items-center gap-2 rounded-full bg-[#D4A373] px-7 py-3.5 text-sm font-bold text-[#0F0D0C] shadow-lg shadow-[#D4A373]/20 transition hover:bg-[#e5b98c]"
               >
-                Explore Visual Menu
+                Explore Our Menu
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <a
@@ -549,7 +549,7 @@ export default function CafeWebsite() {
               href="/"
               className="inline-flex items-center gap-2 rounded-full border border-[#D4A373]/40 bg-[#D4A373]/10 px-5 py-2.5 text-xs font-bold text-[#D4A373] transition hover:bg-[#D4A373] hover:text-[#0F0D0C]"
             >
-              Open Full Photo Menu
+              Open Our Menu
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -1015,7 +1015,7 @@ export default function CafeWebsite() {
 
             <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
               <Link href="/" className="text-[#D4A373] hover:underline">
-                Digital Photo Menu
+                Our Menu
               </Link>
               <Link href="/admin" className="hover:text-white">
                 Admin Dashboard
