@@ -35,10 +35,20 @@ export async function PUT(request: NextRequest) {
 
     await saveMenuData(updated);
     return NextResponse.json(updated);
-  } catch {
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code === "EROFS" || code === "EACCES") {
+      return NextResponse.json(
+        {
+          error:
+            "Read-only filesystem on Vercel. Connect Vercel Blob Storage in your Vercel Dashboard → Storage to save changes.",
+        },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(
       { error: "Failed to save menu data" },
-      { status: 400 }
+      { status: 500 }
     );
   }
 }

@@ -172,7 +172,10 @@ export default function AdminDashboard() {
     return data.items.filter((i) => i.categoryId === itemCategoryFilter);
   }, [data, itemCategoryFilter]);
 
-  async function persistMenu(next: Partial<MenuData>, message: string) {
+  async function persistMenu(
+    next: Partial<MenuData>,
+    message: string
+  ): Promise<boolean> {
     setSaving(true);
     try {
       const res = await fetch("/api/admin/menu", {
@@ -182,15 +185,23 @@ export default function AdminDashboard() {
       });
       if (res.status === 401) {
         setAuthenticated(false);
-        return;
+        return false;
       }
-      if (!res.ok) throw new Error("Save failed");
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        showToast(err.error || "Error saving changes");
+        return false;
+      }
       const updated = (await res.json()) as MenuData;
       setData(updated);
       setSettingsForm(updated.settings);
       showToast(message);
+      return true;
     } catch {
       showToast("Error saving changes");
+      return false;
     } finally {
       setSaving(false);
     }

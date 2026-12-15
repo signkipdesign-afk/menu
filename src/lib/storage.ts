@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
 import crypto from "crypto";
+import { list, put } from "@vercel/blob";
 import type { MenuData, OfferSlide } from "@/types/menu";
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -215,7 +216,48 @@ const DEFAULT_MENU_DATA: MenuData = {
   ],
 };
 
+const BLOB_MENU_PATH = "menu-data.json";
+
+function hasBlobStorage(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+}
+
+async function readLocalSeedOrDefault(): Promise<MenuData> {
+  try {
+    const raw = await fs.readFile(DATA_FILE, "utf-8");
+    const parsed = JSON.parse(raw) as MenuData;
+    if (!parsed.offers) {
+      parsed.offers = DEFAULT_OFFERS;
+    }
+    return parsed;
+  } catch {
+    return { ...DEFAULT_MENU_DATA, offers: DEFAULT_OFFERS };
+  }
+}
+
 export async function getMenuData(): Promise<MenuData> {
+  if (hasBlobStorage()) {
+    try {
+      const { blobs } = await list({ prefix: BLOB_MENU_PATH, limit: 5 });
+      const menuBlob = blobs.find((b) => b.pathname === BLOB_MENU_PATH);
+      if (menuBlob) {
+        const res = await fetch(`${menuBlob.url}?t=${Date.now()}`, {
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const parsed = (await res.json()) as MenuData;
+          if (!parsed.offers) parsed.offers = DEFAULT_OFFERS;
+          return parsed;
+        }
+      }
+      const seeded = await readLocalSeedOrDefault();
+      await saveMenuData(seeded);
+      return seeded;
+    } catch {
+      return readLocalSeedOrDefault();
+    }
+  }
+
   try {
     const raw = await fs.readFile(DATA_FILE, "utf-8");
     const parsed = JSON.parse(raw) as MenuData;
@@ -231,6 +273,16 @@ export async function getMenuData(): Promise<MenuData> {
 }
 
 export async function saveMenuData(data: MenuData): Promise<void> {
+  if (hasBlobStorage()) {
+    await put(BLOB_MENU_PATH, JSON.stringify(data, null, 2), {
+      access: "public",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: "application/json",
+    });
+    return;
+  }
+
   await fs.mkdir(DATA_DIR, { recursive: true });
   await fs.writeFile(DATA_FILE, JSON.stringify(data, null, 2), "utf-8");
 }
