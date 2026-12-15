@@ -1,10 +1,43 @@
 import fs from "fs/promises";
 import path from "path";
 import crypto from "crypto";
-import type { MenuData } from "@/types/menu";
+import type { MenuData, OfferSlide } from "@/types/menu";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "menu.json");
+
+const DEFAULT_OFFERS: OfferSlide[] = [
+  {
+    id: "offer-1",
+    title: "Caramel Croissant & Latte Combo",
+    subtitle: "Freshly baked butter croissant paired with any signature hot coffee.",
+    badge: "Today's Special",
+    priceText: "₹329",
+    image:
+      "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=80",
+    active: true,
+  },
+  {
+    id: "offer-2",
+    title: "20% Off All Cold Brews",
+    subtitle: "Beat the afternoon heat with our 18-hour slow-steeped cold brews (2 PM – 5 PM).",
+    badge: "Happy Hours",
+    priceText: "20% OFF",
+    image:
+      "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1200&q=80",
+    active: true,
+  },
+  {
+    id: "offer-3",
+    title: "Chef's Berry Cheesecake Slice",
+    subtitle: "Limited batch baked this morning with wild blueberry compote.",
+    badge: "Limited Offer",
+    priceText: "₹249",
+    image:
+      "https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&w=1200&q=80",
+    active: true,
+  },
+];
 
 const DEFAULT_MENU_DATA: MenuData = {
   settings: {
@@ -133,10 +166,14 @@ export async function getMenuData(): Promise<MenuData> {
   try {
     const raw = await fs.readFile(DATA_FILE, "utf-8");
     const parsed = JSON.parse(raw) as MenuData;
+    if (!parsed.offers) {
+      parsed.offers = DEFAULT_OFFERS;
+    }
     return parsed;
   } catch {
-    await saveMenuData(DEFAULT_MENU_DATA);
-    return DEFAULT_MENU_DATA;
+    const seeded = { ...DEFAULT_MENU_DATA, offers: DEFAULT_OFFERS };
+    await saveMenuData(seeded);
+    return seeded;
   }
 }
 

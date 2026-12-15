@@ -25,8 +25,19 @@ export interface MenuItem {
   available: boolean;
 }
 
+export interface OfferSlide {
+  id: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  priceText?: string;
+  image: string;
+  active: boolean;
+}
+
 export interface MenuData {
   settings: CafeSettings;
   categories: Category[];
   items: MenuItem[];
+  offers?: OfferSlide[];
 }

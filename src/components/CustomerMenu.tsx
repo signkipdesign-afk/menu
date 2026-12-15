@@ -3,6 +3,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  ChevronLeft,
+  ChevronRight,
   Coffee,
   Clock,
   MapPin,
@@ -42,6 +44,9 @@ export default function CustomerMenu() {
   const [dietFilter, setDietFilter] = useState<DietFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeItem, setActiveItem] = useState<MenuItem | null>(null);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [sliderPaused, setSliderPaused] = useState(false);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -66,6 +71,21 @@ export default function CustomerMenu() {
       cancelled = true;
     };
   }, []);
+
+  const activeOffers = useMemo(() => {
+    return (data?.offers ?? []).filter((o) => o.active && o.image);
+  }, [data]);
+
+  const safeSlideIndex =
+    activeOffers.length > 0 ? slideIndex % activeOffers.length : 0;
+
+  useEffect(() => {
+    if (activeOffers.length <= 1 || sliderPaused) return;
+    const timer = setInterval(() => {
+      setSlideIndex((prev) => (prev + 1) % activeOffers.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [activeOffers.length, sliderPaused]);
 
   const sortedCategories = useMemo(() => {
     if (!data) return [];
@@ -189,6 +209,121 @@ export default function CustomerMenu() {
           </div>
         </div>
       </header>
+
+      {/* Running Offers & Today's Specials Slider */}
+      {activeOffers.length > 0 && (
+        <section
+          aria-label="Running Offers and Specials"
+          className="mx-auto max-w-3xl px-4 pt-4 sm:px-6"
+          onMouseEnter={() => setSliderPaused(true)}
+          onMouseLeave={() => setSliderPaused(false)}
+          onTouchStart={(e) => setTouchStartX(e.touches[0].clientX)}
+          onTouchEnd={(e) => {
+            if (touchStartX === null || activeOffers.length <= 1) return;
+            const diff = touchStartX - e.changedTouches[0].clientX;
+            if (diff > 40) {
+              setSlideIndex((prev) => (prev + 1) % activeOffers.length);
+            } else if (diff < -40) {
+              setSlideIndex(
+                (prev) => (prev - 1 + activeOffers.length) % activeOffers.length
+              );
+            }
+            setTouchStartX(null);
+          }}
+        >
+          <div className="relative overflow-hidden rounded-3xl border border-amber-900/10 bg-[#2C1E16] shadow-md">
+            <div
+              className="flex transition-transform duration-500 ease-out"
+              style={{ transform: `translateX(-${safeSlideIndex * 100}%)` }}
+            >
+              {activeOffers.map((offer) => (
+                <div
+                  key={offer.id}
+                  className="relative h-44 w-full shrink-0 sm:h-56"
+                >
+                  <img
+                    src={offer.image}
+                    alt={offer.title}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/15" />
+
+                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-6">
+                    <div className="min-w-0 flex-1">
+                      {offer.badge && (
+                        <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-stone-950 sm:text-xs">
+                          <Sparkles className="h-3 w-3" />
+                          {offer.badge}
+                        </span>
+                      )}
+                      <h2 className="truncate text-base font-extrabold text-white sm:text-xl">
+                        {offer.title}
+                      </h2>
+                      {offer.subtitle && (
+                        <p className="mt-0.5 line-clamp-2 text-xs text-amber-100/85 sm:text-sm">
+                          {offer.subtitle}
+                        </p>
+                      )}
+                    </div>
+
+                    {offer.priceText && (
+                      <div className="shrink-0 rounded-2xl bg-white/95 px-3 py-1.5 text-center shadow-sm backdrop-blur-xs">
+                        <span className="block text-sm font-black text-amber-900 sm:text-base">
+                          {offer.priceText}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {activeOffers.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Previous offer"
+                  onClick={() =>
+                    setSlideIndex(
+                      (prev) =>
+                        (prev - 1 + activeOffers.length) % activeOffers.length
+                    )
+                  }
+                  className="absolute left-2.5 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-xs transition hover:bg-black/70 sm:flex"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next offer"
+                  onClick={() =>
+                    setSlideIndex((prev) => (prev + 1) % activeOffers.length)
+                  }
+                  className="absolute right-2.5 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-xs transition hover:bg-black/70 sm:flex"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+
+                <div className="absolute right-3.5 top-3 flex items-center gap-1.5 rounded-full bg-black/40 px-2 py-1 backdrop-blur-xs">
+                  {activeOffers.map((offer, idx) => (
+                    <button
+                      key={offer.id}
+                      type="button"
+                      aria-label={`Go to offer ${idx + 1}`}
+                      onClick={() => setSlideIndex(idx)}
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === safeSlideIndex
+                          ? "w-4 bg-amber-400"
+                          : "w-1.5 bg-white/60 hover:bg-white"
+                      }`}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Sticky Search & Category Filter Bar */}
       <div className="sticky top-0 z-20 border-b border-stone-200/80 bg-[#FAF7F2]/95 backdrop-blur-md">

@@ -5,7 +5,7 @@ import {
   isValidSessionToken,
   saveMenuData,
 } from "@/lib/storage";
-import type { CafeSettings, Category, MenuItem } from "@/types/menu";
+import type { CafeSettings, Category, MenuItem, OfferSlide } from "@/types/menu";
 
 function unauthorized() {
   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -22,6 +22,7 @@ export async function PUT(request: NextRequest) {
       settings?: CafeSettings;
       categories?: Category[];
       items?: MenuItem[];
+      offers?: OfferSlide[];
     };
 
     const current = await getMenuData();
@@ -29,6 +30,7 @@ export async function PUT(request: NextRequest) {
       settings: body.settings ?? current.settings,
       categories: body.categories ?? current.categories,
       items: body.items ?? current.items,
+      offers: body.offers ?? current.offers,
     };
 
     await saveMenuData(updated);

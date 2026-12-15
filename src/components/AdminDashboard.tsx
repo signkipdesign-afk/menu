@@ -18,14 +18,31 @@ import {
   Plus,
   QrCode,
   Settings,
+  Sparkles,
   Tags,
   Trash2,
   Utensils,
   X,
 } from "lucide-react";
-import type { CafeSettings, Category, MenuData, MenuItem } from "@/types/menu";
+import type {
+  CafeSettings,
+  Category,
+  MenuData,
+  MenuItem,
+  OfferSlide,
+} from "@/types/menu";
 
-type AdminTab = "items" | "categories" | "settings" | "qr";
+type AdminTab = "items" | "offers" | "categories" | "settings" | "qr";
+
+interface OfferFormState {
+  id?: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  priceText: string;
+  image: string;
+  active: boolean;
+}
 
 interface ItemFormState {
   id?: string;
@@ -65,6 +82,18 @@ export default function AdminDashboard() {
   });
   const [uploadingImage, setUploadingImage] = useState(false);
   const [itemCategoryFilter, setItemCategoryFilter] = useState<string>("all");
+
+  // Offer modal state
+  const [offerModalOpen, setOfferModalOpen] = useState(false);
+  const [offerForm, setOfferForm] = useState<OfferFormState>({
+    title: "",
+    subtitle: "",
+    badge: "Today's Special",
+    priceText: "",
+    image: "",
+    active: true,
+  });
+  const [uploadingOfferImage, setUploadingOfferImage] = useState(false);
 
   // Category state
   const [newCategoryName, setNewCategoryName] = useState("");
@@ -298,6 +327,105 @@ export default function AdminDashboard() {
     await persistMenu({ items: nextItems }, "Dish deleted");
   }
 
+  function openAddOfferModal() {
+    setOfferForm({
+      title: "",
+      subtitle: "",
+      badge: "Today's Special",
+      priceText: "",
+      image: "",
+      active: true,
+    });
+    setOfferModalOpen(true);
+  }
+
+  function openEditOfferModal(offer: OfferSlide) {
+    setOfferForm({
+      id: offer.id,
+      title: offer.title,
+      subtitle: offer.subtitle,
+      badge: offer.badge,
+      priceText: offer.priceText ?? "",
+      image: offer.image,
+      active: offer.active,
+    });
+    setOfferModalOpen(true);
+  }
+
+  async function handleOfferImageUpload(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingOfferImage(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: formData,
+      });
+      if (!res.ok) {
+        const err = (await res.json()) as { error?: string };
+        showToast(err.error || "Image upload failed");
+        return;
+      }
+      const json = (await res.json()) as { url: string };
+      setOfferForm((prev) => ({ ...prev, image: json.url }));
+      showToast("Offer photo uploaded");
+    } finally {
+      setUploadingOfferImage(false);
+    }
+  }
+
+  async function handleSaveOffer(e: React.FormEvent) {
+    e.preventDefault();
+    if (!data) return;
+    if (!offerForm.title.trim() || !offerForm.image.trim()) {
+      showToast("Please add offer title and photo");
+      return;
+    }
+
+    const nextOffer: OfferSlide = {
+      id: offerForm.id ?? `offer-${Date.now()}`,
+      title: offerForm.title.trim(),
+      subtitle: offerForm.subtitle.trim(),
+      badge: offerForm.badge.trim(),
+      priceText: offerForm.priceText.trim(),
+      image: offerForm.image.trim(),
+      active: offerForm.active,
+    };
+
+    const currentOffers = data.offers ?? [];
+    const nextOffers = offerForm.id
+      ? currentOffers.map((o) => (o.id === offerForm.id ? nextOffer : o))
+      : [nextOffer, ...currentOffers];
+
+    setOfferModalOpen(false);
+    await persistMenu(
+      { offers: nextOffers },
+      offerForm.id ? "Offer updated" : "Offer added"
+    );
+  }
+
+  async function handleToggleOfferActive(offer: OfferSlide) {
+    if (!data) return;
+    const nextOffers = (data.offers ?? []).map((o) =>
+      o.id === offer.id ? { ...o, active: !o.active } : o
+    );
+    await persistMenu(
+      { offers: nextOffers },
+      offer.active ? "Offer hidden" : "Offer activated"
+    );
+  }
+
+  async function handleDeleteOffer(id: string) {
+    if (!data) return;
+    if (!window.confirm("Delete this offer banner?")) return;
+    const nextOffers = (data.offers ?? []).filter((o) => o.id !== id);
+    await persistMenu({ offers: nextOffers }, "Offer deleted");
+  }
+
   async function handleAddCategory(e: React.FormEvent) {
     e.preventDefault();
     if (!data || !newCategoryName.trim()) return;
@@ -482,6 +610,7 @@ export default function AdminDashboard() {
           {(
             [
               { id: "items", label: "Menu Items", icon: Utensils },
+              { id: "offers", label: "Offers & Specials", icon: Sparkles },
               { id: "categories", label: "Categories", icon: Tags },
               { id: "settings", label: "Café Info", icon: Settings },
               { id: "qr", label: "QR Code", icon: QrCode },
@@ -623,7 +752,105 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* TAB 2: CATEGORIES */}
+        {/* TAB 2: OFFERS & SPECIALS */}
+        {activeTab === "offers" && data && (
+          <div>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-stone-900">
+                  Running Offers &amp; Today&apos;s Specials Slider
+                </h2>
+                <p className="text-xs text-stone-500">
+                  Active slides appear in the auto-sliding banner at the top of
+                  the customer menu.
+                </p>
+              </div>
+              <button
+                onClick={openAddOfferModal}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2C1E16] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#3D281D]"
+              >
+                <Plus className="h-4 w-4" />
+                Add Offer Slide
+              </button>
+            </div>
+
+            {(data.offers ?? []).length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center">
+                <p className="text-sm font-medium text-stone-600">
+                  No offer slides yet. Add up to 3 slides to showcase today&apos;s
+                  specials!
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {(data.offers ?? []).map((offer) => (
+                  <div
+                    key={offer.id}
+                    className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xs"
+                  >
+                    <div className="relative h-36 w-full bg-stone-100">
+                      {offer.image && (
+                        <img
+                          src={offer.image}
+                          alt={offer.title}
+                          className="h-full w-full object-cover"
+                        />
+                      )}
+                      {offer.badge && (
+                        <span className="absolute left-3 top-3 rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-stone-950">
+                          {offer.badge}
+                        </span>
+                      )}
+                      {offer.priceText && (
+                        <span className="absolute right-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-extrabold text-amber-900">
+                          {offer.priceText}
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-4">
+                      <h3 className="font-bold text-stone-900">{offer.title}</h3>
+                      {offer.subtitle && (
+                        <p className="mt-1 line-clamp-2 text-xs text-stone-500">
+                          {offer.subtitle}
+                        </p>
+                      )}
+                      <div className="mt-3 flex items-center justify-between">
+                        <button
+                          onClick={() => handleToggleOfferActive(offer)}
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                            offer.active
+                              ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                              : "bg-stone-100 text-stone-600 hover:bg-stone-200"
+                          }`}
+                        >
+                          {offer.active ? "Active in Slider" : "Hidden"}
+                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => openEditOfferModal(offer)}
+                            aria-label="Edit offer"
+                            className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 hover:text-stone-800"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteOffer(offer.id)}
+                            aria-label="Delete offer"
+                            className="rounded-lg p-1.5 text-stone-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: CATEGORIES */}
         {activeTab === "categories" && data && (
           <div className="mx-auto max-w-xl">
             <form onSubmit={handleAddCategory} className="mb-5 flex gap-2">
@@ -1084,6 +1311,170 @@ export default function AdminDashboard() {
                   className="rounded-xl bg-[#2C1E16] px-5 py-2 text-xs font-semibold text-white hover:bg-[#3D281D] disabled:opacity-60"
                 >
                   {saving ? "Saving..." : "Save Dish"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add / Edit Offer Modal */}
+      {offerModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onClick={() => setOfferModalOpen(false)}
+        >
+          <div
+            className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-bold text-stone-900">
+                {offerForm.id ? "Edit Offer Slide" : "Add Offer Slide"}
+              </h2>
+              <button
+                onClick={() => setOfferModalOpen(false)}
+                className="rounded-full p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveOffer} className="space-y-4">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-stone-700">
+                  Offer Banner Photo *
+                </label>
+                <div className="flex items-center gap-3">
+                  <div className="h-20 w-28 shrink-0 overflow-hidden rounded-xl border border-stone-200 bg-stone-100">
+                    {offerForm.image ? (
+                      <img
+                        src={offerForm.image}
+                        alt="Offer Preview"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-stone-300">
+                        <ImagePlus className="h-6 w-6" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100">
+                      {uploadingOfferImage ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <ImagePlus className="h-3.5 w-3.5" />
+                      )}
+                      {uploadingOfferImage ? "Uploading..." : "Upload Photo"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleOfferImageUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      value={offerForm.image}
+                      onChange={(e) =>
+                        setOfferForm((f) => ({ ...f, image: e.target.value }))
+                      }
+                      placeholder="Or paste image URL (https://...)"
+                      className="w-full rounded-xl border border-stone-200 px-3 py-1.5 text-xs focus:border-amber-800 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-stone-700">
+                  Offer / Special Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={offerForm.title}
+                  onChange={(e) =>
+                    setOfferForm((f) => ({ ...f, title: e.target.value }))
+                  }
+                  placeholder="e.g., Caramel Croissant & Latte Combo"
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm focus:border-amber-800 focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-stone-700">
+                    Badge Text
+                  </label>
+                  <input
+                    type="text"
+                    value={offerForm.badge}
+                    onChange={(e) =>
+                      setOfferForm((f) => ({ ...f, badge: e.target.value }))
+                    }
+                    placeholder="Today's Special / Happy Hours"
+                    className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm focus:border-amber-800 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-stone-700">
+                    Price / Discount Pill
+                  </label>
+                  <input
+                    type="text"
+                    value={offerForm.priceText}
+                    onChange={(e) =>
+                      setOfferForm((f) => ({ ...f, priceText: e.target.value }))
+                    }
+                    placeholder="₹299 or 20% OFF"
+                    className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm focus:border-amber-800 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-stone-700">
+                  Subtitle / Details
+                </label>
+                <textarea
+                  rows={2}
+                  value={offerForm.subtitle}
+                  onChange={(e) =>
+                    setOfferForm((f) => ({ ...f, subtitle: e.target.value }))
+                  }
+                  placeholder="Short description of the offer..."
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm focus:border-amber-800 focus:outline-none"
+                />
+              </div>
+
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-stone-700">
+                <input
+                  type="checkbox"
+                  checked={offerForm.active}
+                  onChange={(e) =>
+                    setOfferForm((f) => ({ ...f, active: e.target.checked }))
+                  }
+                  className="h-4 w-4 accent-amber-900"
+                />
+                Show in Customer Menu Slider
+              </label>
+
+              <div className="flex justify-end gap-2 border-t border-stone-100 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setOfferModalOpen(false)}
+                  className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="rounded-xl bg-[#2C1E16] px-5 py-2 text-xs font-semibold text-white hover:bg-[#3D281D] disabled:opacity-60"
+                >
+                  {saving ? "Saving..." : "Save Offer"}
                 </button>
               </div>
             </form>
