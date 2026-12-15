@@ -185,6 +185,12 @@ export default function CustomerMenu() {
                 </p>
               )}
             </div>
+            <Link
+              href="/cafe"
+              className="shrink-0 rounded-full border border-amber-200/30 bg-white/10 px-3 py-1.5 text-xs font-semibold text-amber-100 backdrop-blur-xs transition hover:bg-white/20"
+            >
+              About Café
+            </Link>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-amber-100/75">
@@ -521,12 +527,20 @@ export default function CustomerMenu() {
         <p>
           {settings.name} • Tap any dish to view full details
         </p>
-        <Link
-          href="/admin"
-          className="mt-2 inline-block text-stone-400 underline underline-offset-4 hover:text-stone-700"
-        >
-          Café Admin Panel
-        </Link>
+        <div className="mt-2 flex items-center justify-center gap-4">
+          <Link
+            href="/cafe"
+            className="text-stone-500 underline underline-offset-4 hover:text-stone-800"
+          >
+            Café Website
+          </Link>
+          <Link
+            href="/admin"
+            className="text-stone-400 underline underline-offset-4 hover:text-stone-700"
+          >
+            Café Admin Panel
+          </Link>
+        </div>
       </footer>
 
       {/* Item Detail Modal */}
