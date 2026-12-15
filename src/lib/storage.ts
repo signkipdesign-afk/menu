@@ -1,0 +1,171 @@
+import fs from "fs/promises";
+import path from "path";
+import crypto from "crypto";
+import type { MenuData } from "@/types/menu";
+
+const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_FILE = path.join(DATA_DIR, "menu.json");
+
+const DEFAULT_MENU_DATA: MenuData = {
+  settings: {
+    name: "Brew & Bloom Café",
+    tagline: "Artisan Coffee, Fresh Bakes & Cozy Vibes",
+    currency: "₹",
+    address: "14th Main, Indiranagar, Bengaluru",
+    phone: "+91 98765 43210",
+    openHours: "8:00 AM – 10:30 PM",
+  },
+  categories: [
+    { id: "cat-coffee", name: "Signature Coffee", sortOrder: 1 },
+    { id: "cat-cold", name: "Iced & Cold Brews", sortOrder: 2 },
+    { id: "cat-bakery", name: "Pastries & Bakery", sortOrder: 3 },
+    { id: "cat-breakfast", name: "All-Day Breakfast", sortOrder: 4 },
+  ],
+  items: [
+    {
+      id: "item-1",
+      categoryId: "cat-coffee",
+      name: "Velvet Flat White",
+      description:
+        "Double shot of single-origin Arabica espresso topped with silky micro-foamed milk.",
+      price: 220,
+      image:
+        "https://images.unsplash.com/photo-1572442388796-11668a67e53d?auto=format&fit=crop&w=800&q=80",
+      isVeg: true,
+      tag: "Bestseller",
+      available: true,
+    },
+    {
+      id: "item-2",
+      categoryId: "cat-coffee",
+      name: "Hazelnut Cappuccino",
+      description:
+        "Rich espresso balanced with steamed milk, roasted hazelnut syrup, and cocoa dust.",
+      price: 240,
+      image:
+        "https://images.unsplash.com/photo-1534778101976-62847782c213?auto=format&fit=crop&w=800&q=80",
+      isVeg: true,
+      tag: "",
+      available: true,
+    },
+    {
+      id: "item-3",
+      categoryId: "cat-cold",
+      name: "Iced Caramel Macchiato",
+      description:
+        "Chilled milk layered with espresso and house-made salted caramel drizzle over ice.",
+      price: 260,
+      image:
+        "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=80",
+      isVeg: true,
+      tag: "Chef's Special",
+      available: true,
+    },
+    {
+      id: "item-4",
+      categoryId: "cat-cold",
+      name: "Citrus Tonic Cold Brew",
+      description:
+        "18-hour slow-steeped cold brew poured over sparkling tonic water and fresh orange zest.",
+      price: 250,
+      image:
+        "https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=800&q=80",
+      isVeg: true,
+      tag: "Refreshing",
+      available: true,
+    },
+    {
+      id: "item-5",
+      categoryId: "cat-bakery",
+      name: "Butter Croissant",
+      description:
+        "Flaky, golden-brown French butter croissant baked fresh every morning.",
+      price: 180,
+      image:
+        "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=800&q=80",
+      isVeg: true,
+      tag: "Freshly Baked",
+      available: true,
+    },
+    {
+      id: "item-6",
+      categoryId: "cat-bakery",
+      name: "Blueberry Cheesecake",
+      description:
+        "Creamy baked cheesecake on a crisp biscuit base finished with wild blueberry compote.",
+      price: 290,
+      image:
+        "https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&w=800&q=80",
+      isVeg: true,
+      tag: "Bestseller",
+      available: true,
+    },
+    {
+      id: "item-7",
+      categoryId: "cat-breakfast",
+      name: "Smashed Avocado Toast",
+      description:
+        "Toasted sourdough topped with seasoned Hass avocado, cherry tomatoes, feta, and chili flakes.",
+      price: 340,
+      image:
+        "https://images.unsplash.com/photo-1541519227354-08fa5d50c44d?auto=format&fit=crop&w=800&q=80",
+      isVeg: true,
+      tag: "Healthy",
+      available: true,
+    },
+    {
+      id: "item-8",
+      categoryId: "cat-breakfast",
+      name: "Smoked Chicken Croissant Melt",
+      description:
+        "Warm butter croissant filled with herb-roasted chicken, melted cheddar, and honey mustard.",
+      price: 360,
+      image:
+        "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=800&q=80",
+      isVeg: false,
+      tag: "Chef's Special",
+      available: true,
+    },
+  ],
+};
+
+export async function getMenuData(): Promise<MenuData> {
+  try {
+    const raw = await fs.readFile(DATA_FILE, "utf-8");
+    const parsed = JSON.parse(raw) as MenuData;
+    return parsed;
+  } catch {
+    await saveMenuData(DEFAULT_MENU_DATA);
+    return DEFAULT_MENU_DATA;
+  }
+}
+
+export async function saveMenuData(data: MenuData): Promise<void> {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  await fs.writeFile(DATA_FILE, JSON.stringify(data, null, 2), "utf-8");
+}
+
+function getAdminSecret(): string {
+  return process.env.ADMIN_PASSWORD || "cafe1234";
+}
+
+export function verifyAdminPassword(password: string): boolean {
+  return password === getAdminSecret();
+}
+
+export function createSessionToken(): string {
+  const secret = getAdminSecret();
+  return crypto
+    .createHmac("sha256", secret)
+    .update("cafe-menu-admin-session")
+    .digest("hex");
+}
+
+export function isValidSessionToken(token: string | undefined): boolean {
+  if (!token) return false;
+  const expected = createSessionToken();
+  if (token.length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected));
+}
+
+export const ADMIN_COOKIE_NAME = "cafe_admin_session";
